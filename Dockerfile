@@ -1,15 +1,22 @@
 # Build stage
+# amd64 only — the image runs on regere-yotta (x86_64)
 FROM rust:1-bookworm AS builder
 
 WORKDIR /app
 
-# Copy manifests and source
-COPY Cargo.toml Cargo.lock* ./
+# Build dependencies against stub sources so this layer stays cached
+# until Cargo.toml/Cargo.lock change
+COPY Cargo.toml Cargo.lock ./
+RUN mkdir src && echo 'fn main() {}' > src/main.rs && touch src/lib.rs \
+    && cargo build --release --locked \
+    && rm -rf src target/release/.fingerprint/workflow-engine-* \
+       target/release/deps/workflow_engine-* target/release/deps/libworkflow_engine-*
+
 COPY src ./src
 COPY migrations ./migrations
 
 # Build release binary
-RUN cargo build --release
+RUN cargo build --release --locked
 
 # Runtime stage
 FROM debian:bookworm-slim

@@ -571,6 +571,8 @@ Build image only:
 docker build -t workflow-engine .
 ```
 
+Release images are built by GitHub Actions and pushed to `ghcr.io/regere-ai/workflow-engine`. Push a `vX.Y.Z` tag to release; see [RELEASING.md](RELEASING.md).
+
 ## Postman
 
 Import the collection from `postman/Workflow-Engine-API.postman_collection.json`.
