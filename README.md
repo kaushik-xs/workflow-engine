@@ -571,7 +571,7 @@ Build image only:
 docker build -t workflow-engine .
 ```
 
-Release images are built by GitHub Actions and pushed to `ghcr.io/regere-ai/workflow-engine`. Run `./scripts/docker-build-push.sh` (triggers the workflow; it bumps the patch from the latest `vX.Y.Z` tag and pushes the tag); see [RELEASING.md](RELEASING.md).
+Release images are built by GitHub Actions and pushed to `ghcr.io/regere-ai/workflow-engine`. Run `gh workflow run docker-publish.yml --ref main -R Regere-AI/workflow-engine` (the workflow bumps the patch from the latest `vX.Y.Z` tag and pushes the tag); see [RELEASING.md](RELEASING.md).
 
 ## Postman
 
