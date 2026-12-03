@@ -1,46 +1,37 @@
 #!/usr/bin/env bash
-# Build and push workflow-engine image to a public Docker registry (e.g. Docker Hub).
-# Builds multi-platform image (linux/amd64, linux/arm64) so it runs on both
-# x86_64 servers (e.g. Ubuntu on AWS) and ARM (e.g. Apple Silicon).
+# Cut a release of workflow-engine via GitHub Actions on the Regere-AI repo.
+#
+# Images are NOT built locally. This triggers .github/workflows/docker-publish.yml on
+# Regere-AI/workflow-engine, which takes the highest vX.Y.Z tag, bumps the patch, builds
+# linux/amd64, pushes ghcr.io/regere-ai/workflow-engine:{X.Y.Z,X.Y,X,latest,sha-*,YYYYMMDD}
+# and then pushes the git tag. See RELEASING.md.
 #
 # Usage:
-#   ./scripts/docker-build-push.sh [IMAGE[:TAG]]
-#
-# Examples:
-#   ./scripts/docker-build-push.sh myuser/workflow-engine           # build & push as myuser/workflow-engine:latest
-#   ./scripts/docker-build-push.sh myuser/workflow-engine:v0.1.0    # build & push with tag v0.1.0
-#   DOCKER_IMAGE=myuser/workflow-engine ./scripts/docker-build-push.sh
+#   ./scripts/docker-build-push.sh            # release from main on the regere remote
+#   REF=some-branch ./scripts/docker-build-push.sh
+#   WATCH=0 ./scripts/docker-build-push.sh    # trigger without following the run
 #
 # Prerequisites:
-#   - docker login   (to Docker Hub or your registry)
-#   - docker buildx  (create builder once: docker buildx create --use)
+#   - gh auth login, with access to Regere-AI/workflow-engine
+#   - the commit you want released is already pushed to the regere remote
 
-set -e
+set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO="${REPO:-Regere-AI/workflow-engine}"
+REF="${REF:-main}"
+WORKFLOW="docker-publish.yml"
 
-IMAGE="${DOCKER_IMAGE:-${1:-}}"
-if [[ -z "$IMAGE" ]]; then
-  echo "Usage: $0 <IMAGE[:TAG]>"
-  echo "   or: DOCKER_IMAGE=username/workflow-engine $0"
-  echo "Example: $0 myuser/workflow-engine:latest"
-  exit 1
+git fetch regere --tags --quiet
+latest=$(git tag --list 'v*' --sort=-v:refname | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | head -n1)
+echo "Latest release tag: ${latest:-none} (next will be the patch bump)"
+echo "Releasing $REPO@$REF ($(git rev-parse --short "regere/$REF" 2>/dev/null || echo '?'))"
+
+gh workflow run "$WORKFLOW" --ref "$REF" -R "$REPO"
+
+if [[ "${WATCH:-1}" == "1" ]]; then
+  sleep 5
+  run_id=$(gh run list -R "$REPO" --workflow "$WORKFLOW" --limit 1 --json databaseId -q '.[0].databaseId')
+  gh run watch "$run_id" -R "$REPO" --exit-status
+  git fetch regere --tags --quiet
+  echo "Released: $(git tag --list 'v*' --sort=-v:refname | head -n1)"
 fi
-
-# If IMAGE has no tag, default to latest
-if [[ "$IMAGE" != *:* ]]; then
-  IMAGE="${IMAGE}:latest"
-fi
-
-# Multi-platform so image works on linux/amd64 (e.g. Ubuntu) and linux/arm64 (e.g. Mac M1/M2)
-PLATFORMS="${DOCKER_PLATFORMS:-linux/amd64,linux/arm64}"
-
-echo "Building $IMAGE for $PLATFORMS ..."
-docker buildx build \
-  --platform "$PLATFORMS" \
-  --tag "$IMAGE" \
-  --push \
-  "$REPO_ROOT"
-
-echo "Done. Image pushed: $IMAGE (platforms: $PLATFORMS)"
