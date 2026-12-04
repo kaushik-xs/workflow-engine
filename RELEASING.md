@@ -1,9 +1,10 @@
 # Releasing workflow-engine
 
 Images are built by GitHub Actions ([`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml))
-and pushed to GHCR as `ghcr.io/regere-ai/workflow-engine`. Nothing is built or pushed from a local machine.
+and pushed to GHCR as `ghcr.io/<owner>/workflow-engine`, where `<owner>` is the (lowercased) GitHub
+org or user of the repo the workflow runs in. Nothing is built or pushed from a local machine.
 
-Platform: `linux/amd64` only — the image runs on regere-yotta (x86_64).
+Platform: `linux/amd64` only — the deploy hosts are x86_64.
 
 ## Cut a release
 
@@ -36,7 +37,7 @@ gh workflow run docker-publish.yml --ref main
 Compose files take the image tag from `WORKFLOW_ENGINE_VERSION`:
 
 ```yaml
-image: ghcr.io/regere-ai/workflow-engine:${WORKFLOW_ENGINE_VERSION:-latest}
+image: ghcr.io/<owner>/workflow-engine:${WORKFLOW_ENGINE_VERSION:-latest}
 ```
 
 Each environment pins an explicit version in its `.env` on the server:

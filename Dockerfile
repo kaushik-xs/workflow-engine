@@ -1,5 +1,5 @@
 # Build stage
-# amd64 only — the image runs on regere-yotta (x86_64)
+# amd64 only — the deploy hosts are x86_64
 FROM rust:1-bookworm AS builder
 
 WORKDIR /app
